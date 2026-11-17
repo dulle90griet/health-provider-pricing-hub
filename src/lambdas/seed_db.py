@@ -479,7 +479,7 @@ def initialize_database(psql_conn):
                 ,"xero_code" int NOT NULL
                 ,"overhead_recovery_on_labour_percentage" int NOT NULL
                 ,"required_profit_margin_percentage" decimal(5,2) NOT NULL
-                ,"acceptable_market_price_gbp" decimal(10,4) NOT NULL
+                ,"acceptable_market_price_gbp" decimal(10,4)
                 ,"our_current_unit_price_gbp" decimal(10,4) NOT NULL
                 ,"new_unit_price_gbp" decimal(10,4)
                 ,"new_day_rate_gbp" decimal(11,4)
