@@ -76,6 +76,11 @@ prepare-api-modules-layer:
 # 		fi; \
 # 	)
 
+prepare-layers: prepare-reqs-layer \
+                prepare-psycopg-layer \
+	            prepare-calamine-layer \
+	            prepare-api-modules-layer
+
 define zip_to_bucket
 	@# arg1: path/to/code/file.py, arg2: s3-bucket-name
 	$(eval FILEPATH := $(strip $1))
@@ -95,7 +100,7 @@ define zip_to_bucket
 	@source .env && aws s3 cp "packages/temp/$(FILENAME).zip" "s3://$(BUCKET)/$(FILENAME)/current.zip"
 endef
 
-deploy-to-dev: prepare-reqs-layer prepare-psycopg-layer prepare-api-modules-layer
+deploy-to-dev: prepare-layers
 	$(eval CODE_BUCKET := $(shell \
 		cat infra/envs/dev/terraform.tfvars | \
 		grep CODE_BUCKET | \
