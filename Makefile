@@ -56,6 +56,10 @@ prepare-psycopg-layer:
 		--upgrade \
 		--no-deps
 
+prepare-calamine-layer:
+	uv export --only-group calamine-layer --output-file requirements-calamine.txt
+	$(PIP) install -r requirements-calamine.txt -t build/calamine-layer/python --upgrade
+
 prepare-api-modules-layer:
 	scripts/build_api_modules_layer.sh
 
