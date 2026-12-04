@@ -206,3 +206,50 @@ resource "aws_lambda_function" "http_api_lambda" {
     }
   }
 }
+
+# Create an empty Lambda function with permissions necessary to run DB queries
+# FOR USE BY ENGINEERS ONLY
+data "archive_file" "dummy_code" {
+  type        = "zip"
+  output_path = "${path.module}/../packages/temp/dummy_code.zip"
+
+  source {
+    content  = "def lambda_handler(event, context):\n    return None"
+    filename = "dummy_code.py"
+  }
+}
+
+resource "aws_lambda_function" "db_operations_lambda" {
+  function_name = "${var.PREFIX}-${var.ENVIRONMENT}-db-operations-lambda"
+  role          = aws_iam_role.db_operations_lambda_execution_role.arn
+  handler       = "dummy_code.lambda_handler"
+
+  filename         = data.archive_file.dummy_code.output_path
+  source_code_hash = data.archive_file.dummy_code.output_base64sha256
+
+  runtime = "python3.12"
+  publish = true
+  layers = [
+    aws_lambda_layer_version.psycopg_layer.arn,
+    "arn:aws:lambda:eu-west-2:336392948345:layer:AWSSDKPandas-Python312:32",
+  ]
+  timeout = 30
+
+  vpc_config {
+    subnet_ids = tolist([
+      for key in var.SUBNETS_BY_ENV[var.ENVIRONMENT] :
+      aws_subnet.private[key].id
+    ])
+    security_group_ids = [aws_security_group.lambdas_for_rds.id]
+  }
+
+  environment {
+    variables = {
+      "RDS_LOGIN_SECRET" = aws_secretsmanager_secret.rds_connection_info.name
+    }
+  }
+
+  lifecycle {
+    ignore_changes = [filename, source_code_hash]
+  }
+}
