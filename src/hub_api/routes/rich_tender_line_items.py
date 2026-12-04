@@ -55,8 +55,11 @@ BASE_CTE_SQL = """
         )
         ,direct_costs_summed AS (
             SELECT
-                service_id
-            FROM direct_cost
+                dc.service_id
+                ,SUM(c.default_unit_cost_gbp) AS total_cost_gbp
+            FROM direct_cost dc
+            LEFT OUTER JOIN consumable c
+                ON dc.consumable_id = c.id
             WHERE service_id
                 IN (SELECT service_id FROM tender_line_items_filtered)
             GROUP BY service_id
