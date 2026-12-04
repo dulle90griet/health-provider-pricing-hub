@@ -56,7 +56,6 @@ BASE_CTE_SQL = """
         ,direct_costs_summed AS (
             SELECT
                 service_id
-                ,SUM(cost_gbp) AS total_cost_gbp
             FROM direct_cost
             WHERE service_id
                 IN (SELECT service_id FROM tender_line_items_filtered)
