@@ -40,6 +40,27 @@ resource "aws_lambda_layer_version" "psycopg_layer" {
   source_code_hash = data.archive_file.psycopg_layer.output_base64sha256
 }
 
+data "archive_file" "calamine_layer" {
+  type        = "zip"
+  source_dir  = "${path.module}/../build/calamine-layer"
+  output_path = "${path.module}/../packages/layer/calamine_layer.zip"
+}
+
+resource "aws_s3_object" "calamine_layer" {
+  bucket     = var.CODE_BUCKET
+  key        = "layers/calamine-layer.zip"
+  source     = data.archive_file.calamine_layer.output_path
+  etag       = data.archive_file.calamine_layer.output_base64sha256
+  depends_on = [data.archive_file.calamine_layer]
+}
+
+resource "aws_lambda_layer_version" "calamine_layer" {
+  layer_name       = "${var.PREFIX}-${var.ENVIRONMENT}-calamine-layer"
+  s3_bucket        = aws_s3_object.calamine_layer.bucket
+  s3_key           = aws_s3_object.calamine_layer.key
+  source_code_hash = data.archive_file.calamine_layer.output_base64sha256
+}
+
 resource "aws_s3_object" "api_modules_layer" {
   bucket = var.CODE_BUCKET
   key    = "layers/api_modules_layer.zip"
@@ -231,6 +252,7 @@ resource "aws_lambda_function" "db_operations_lambda" {
   publish = true
   layers = [
     aws_lambda_layer_version.psycopg_layer.arn,
+    aws_lambda_layer_version.calamine_layer.arn,
     "arn:aws:lambda:eu-west-2:336392948345:layer:AWSSDKPandas-Python312:32",
   ]
   timeout = 30
