@@ -48,6 +48,7 @@ def get_direct_cost(
             ,s.service_name AS service
             ,dc.consumable_id
             ,c.consumable_name AS consumable
+            ,c.default_unit_cost_gbp AS cost_gbp
             -- ,dc.cost_gbp
         FROM direct_cost dc
         LEFT OUTER JOIN service s
