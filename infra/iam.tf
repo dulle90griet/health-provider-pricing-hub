@@ -147,6 +147,11 @@ resource "aws_iam_role" "http_api_lambda_execution_role" {
   assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
 }
 
+resource "aws_iam_role" "db_operations_lambda_execution_role" {
+  name               = "${var.PREFIX}${var.ENVIRONMENT}ExecutionRoleForDBOperationsLambda"
+  assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
+}
+
 data "aws_iam_policy_document" "generic_create_log_group_policy_doc" {
   statement {
     sid       = "GenericCreateLogGroup"
@@ -257,6 +262,35 @@ data "aws_iam_policy_document" "http_api_lambda_logging_policy_doc" {
   }
 }
 
+data "aws_iam_policy_document" "db_operations_lambda_logging_policy_doc" {
+  source_policy_documents = [
+    data.aws_iam_policy_document.generic_create_log_group_policy_doc.json
+  ]
+
+  statement {
+    sid    = "SeedDBLambdaLogging"
+    effect = "Allow"
+
+    actions = [
+      "logs:DestroyLogStream",
+      "logs:PutLogEvents",
+    ]
+
+    resources = ["arn:aws:logs:${var.AWS_REGION}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${var.PREFIX}-${var.ENVIRONMENT}-db-operations-lambda:*"]
+  }
+}
+
+data "aws_iam_policy_document" "db_operations_lambda_s3_access_policy_doc" {
+  statement {
+    sid    = "DBOperationsLambdaS3Access"
+    effect = "Allow"
+
+    actions = ["s3:GetObject"]
+
+    resources = ["arn:aws:s3:::${var.PREFIX}-migration-data-${data.aws_caller_identity.current.account_id}-${var.AWS_REGION}-an/*"]
+  }
+}
+
 data "aws_iam_policy_document" "lambdas_for_rds_secrets_access_policy_doc" {
   statement {
     sid    = "LambdasForRDSSecretsAccess"
@@ -318,6 +352,18 @@ resource "aws_iam_policy" "http_api_lambda_logging_policy" {
   name        = "${var.PREFIX}${var.ENVIRONMENT}LoggingPolicyForHTTPAPILambda"
   description = "Policy allowing the HTTP API Lambda to write logs"
   policy      = data.aws_iam_policy_document.http_api_lambda_logging_policy_doc.json
+}
+
+resource "aws_iam_policy" "db_operations_lambda_logging_policy" {
+  name        = "${var.PREFIX}${var.ENVIRONMENT}LoggingPolicyForDBOperationsLambda"
+  description = "Policy allowing the DB Operations Lambda to write logs"
+  policy      = data.aws_iam_policy_document.db_operations_lambda_logging_policy_doc.json
+}
+
+resource "aws_iam_policy" "db_operations_lambda_s3_access_policy" {
+  name        = "${var.PREFIX}${var.ENVIRONMENT}S3PolicyForDBOperationsLambda"
+  description = "Policy allowing the DB Operations Lambda to access required S3 buckets and objects"
+  policy      = data.aws_iam_policy_document.db_operations_lambda_s3_access_policy_doc.json
 }
 
 resource "aws_iam_policy" "lambdas_for_rds_secrets_access_policy" {
@@ -413,4 +459,30 @@ resource "aws_iam_role_policy_attachment" "http_api_lambda_basic_execution_attac
 resource "aws_iam_role_policy_attachment" "http_api_lambda_eni_managed_policy_attachment" {
   role       = aws_iam_role.http_api_lambda_execution_role.name
   policy_arn = data.aws_iam_policy.lambda_eni_management_access_policy.arn
+}
+
+resource "aws_iam_role_policy_attachment" "db_operations_lambda_logging_policy_attachment" {
+  role       = aws_iam_role.db_operations_lambda_execution_role.name
+  policy_arn = aws_iam_policy.db_operations_lambda_logging_policy.arn
+}
+
+resource "aws_iam_role_policy_attachment" "db_operations_lambda_secrets_access_policy_attachment" {
+  role       = aws_iam_role.db_operations_lambda_execution_role.name
+  policy_arn = aws_iam_policy.lambdas_for_rds_secrets_access_policy.arn
+}
+
+resource "aws_iam_role_policy_attachment" "db_operations_lambda_basic_execution_attachment" {
+  role       = aws_iam_role.db_operations_lambda_execution_role.name
+  policy_arn = data.aws_iam_policy.lambda_basic_execution_role_policy.arn
+}
+
+resource "aws_iam_role_policy_attachment" "db_operations_lambda_eni_managed_policy_attachment" {
+  role       = aws_iam_role.db_operations_lambda_execution_role.name
+  policy_arn = data.aws_iam_policy.lambda_eni_management_access_policy.arn
+}
+
+
+resource "aws_iam_role_policy_attachment" "db_operations_lambda_s3_access_policy_attachment" {
+  role       = aws_iam_role.db_operations_lambda_execution_role.name
+  policy_arn = aws_iam_policy.db_operations_lambda_s3_access_policy.arn
 }

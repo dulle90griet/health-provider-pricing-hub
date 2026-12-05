@@ -56,6 +56,10 @@ prepare-psycopg-layer:
 		--upgrade \
 		--no-deps
 
+prepare-calamine-layer:
+	uv export --only-group calamine-layer --output-file requirements-calamine.txt
+	$(PIP) install -r requirements-calamine.txt -t build/calamine-layer/python --upgrade
+
 prepare-api-modules-layer:
 	scripts/build_api_modules_layer.sh
 
@@ -71,6 +75,11 @@ prepare-api-modules-layer:
 # 			exit 1; \
 # 		fi; \
 # 	)
+
+prepare-layers: prepare-reqs-layer \
+                prepare-psycopg-layer \
+	            prepare-calamine-layer \
+	            prepare-api-modules-layer
 
 define zip_to_bucket
 	@# arg1: path/to/code/file.py, arg2: s3-bucket-name
@@ -91,7 +100,7 @@ define zip_to_bucket
 	@source .env && aws s3 cp "packages/temp/$(FILENAME).zip" "s3://$(BUCKET)/$(FILENAME)/current.zip"
 endef
 
-deploy-to-dev: prepare-reqs-layer prepare-psycopg-layer prepare-api-modules-layer
+deploy-to-dev: prepare-layers
 	$(eval CODE_BUCKET := $(shell \
 		cat infra/envs/dev/terraform.tfvars | \
 		grep CODE_BUCKET | \
