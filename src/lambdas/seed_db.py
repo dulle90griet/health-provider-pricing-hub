@@ -479,7 +479,7 @@ def initialize_database(psql_conn):
                 ,"xero_code" int NOT NULL
                 ,"overhead_recovery_on_labour_percentage" int NOT NULL
                 ,"required_profit_margin_percentage" decimal(5,2) NOT NULL
-                ,"acceptable_market_price_gbp" decimal(10,4) NOT NULL
+                ,"acceptable_market_price_gbp" decimal(10,4)
                 ,"our_current_unit_price_gbp" decimal(10,4) NOT NULL
                 ,"new_unit_price_gbp" decimal(10,4)
                 ,"new_day_rate_gbp" decimal(11,4)
@@ -503,7 +503,7 @@ def initialize_database(psql_conn):
             CREATE TABLE "direct_cost" (
                 "service_id" int NOT NULL
                 ,"consumable_id" int NOT NULL
-                ,"cost_gbp" decimal(7,4) NOT NULL
+                -- ,"cost_gbp" decimal(7,4) NOT NULL
                 ,PRIMARY KEY ("service_id", "consumable_id")
             );
 
@@ -771,15 +771,15 @@ def seed_direct_cost(psql_conn, n: int, service_count: int, consumable_count: in
     seen = set()
     rows = []
     for _ in range(n):
-        row = gen.generate_row(seen)
+        row = gen.generate_row(seen)[:2]  # Quick fix to exclude cost_gbp for now
         if row is None:
             break
         rows.append(row)
 
     insert_direct_cost_sql = """
-        INSERT INTO direct_cost (service_id, consumable_id, cost_gbp)
-        VALUES (%s, %s, %s)
-    """
+        INSERT INTO direct_cost (service_id, consumable_id)
+        VALUES (%s, %s)
+    """  # cost_gbp and final %s removed
 
     count_direct_cost_sql = "SELECT COUNT(*) FROM direct_cost;"
     select_direct_cost_sql = "SELECT * FROM direct_cost LIMIT 20;"
