@@ -352,9 +352,7 @@ jobs:
 
       - name: Prepare Lambda layers
         run: |
-          make prepare-reqs-layer
-          make prepare-psycopg-layer
-          make prepare-api-modules-layer
+          make prepare-layers
 
       - name: Configure AWS credentials
         id: configure-aws
@@ -449,6 +447,9 @@ jobs:
           cat > envs/stage/terraform.tfvars <<EOF
           ENVIRONMENT = "stage"
           CODE_BUCKET = "${{ vars.CODE_BUCKET }}"
+
+          ALB_DOMAIN_NAME      = "${{ vars.ALB_DOMAIN_NAME }}"
+          ALB_SUBDOMAIN_SUFFIX = "-stage"
 
           LAMBDA_CREATE_SERVICE_VERSION    = "$LAMBDA_CREATE_SERVICE_VERSION"
           LAMBDA_DESTROY_SERVICE_VERSION   = "$LAMBDA_DESTROY_SERVICE_VERSION"
