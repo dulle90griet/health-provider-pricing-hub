@@ -195,14 +195,14 @@ resource "aws_ecs_service" "budibase_ecs_service" {
   cluster         = aws_ecs_cluster.budibase_cluster.id
   task_definition = aws_ecs_task_definition.budibase_ecs_task.arn
 
-  launch_type                   = "FARGATE"
-  platform_version              = "LATEST"
-  scheduling_strategy           = "REPLICA"
-  desired_count                 = var.BUDIBASE_TASK_COUNT
-  availability_zone_rebalancing = "ENABLED"
-  #   - Health check grace period: 0 (disabled)
-  enable_execute_command = true
-  propagate_tags         = "TASK_DEFINITION"
+  launch_type                       = "FARGATE"
+  platform_version                  = "LATEST"
+  scheduling_strategy               = "REPLICA"
+  desired_count                     = var.BUDIBASE_TASK_COUNT
+  availability_zone_rebalancing     = "DISABLED"
+  health_check_grace_period_seconds = 180
+  enable_execute_command            = true
+  propagate_tags                    = "TASK_DEFINITION"
 
   network_configuration {
     subnets = tolist([
