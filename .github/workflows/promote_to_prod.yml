@@ -123,9 +123,7 @@ jobs:
 
           git checkout ${{ inputs.manifest_sha }}
 
-          make prepare-reqs-layer
-          make prepare-psycopg-layer
-          make prepare-api-modules-layer
+          make prepare-layers
 
       - name: Promote Lambda code
         id: promote-lambda-code
@@ -208,6 +206,9 @@ jobs:
           cat > envs/prod/terraform.tfvars <<EOF
           ENVIRONMENT = "prod"
           CODE_BUCKET = "${{ vars.CODE_BUCKET }}"
+
+          ALB_DOMAIN_NAME      = "${{ vars.ALB_DOMAIN_NAME }}"
+          ALB_SUBDOMAIN_SUFFIX = "-stage"
 
           LAMBDA_CREATE_SERVICE_VERSION    = "${{ steps.promote-lambda-code.outputs.lambda_create_service_version }}"
           LAMBDA_DESTROY_SERVICE_VERSION   = "${{ steps.promote-lambda-code.outputs.lambda_destroy_service_version }}"
