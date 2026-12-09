@@ -150,16 +150,32 @@ resource "aws_lb_target_group" "budibase_alb_target_group" {
   }
 }
 
-resource "aws_lb_listener" "budibase_alb_listener" {
+resource "aws_lb_listener" "budibase_alb_http_redirect" {
   load_balancer_arn = aws_lb.budibase_alb.arn
   protocol          = "HTTP"
   port              = 80
 
   default_action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.budibase_alb_target_group.arn
+    type = "redirect"
+
+    redirect {
+      port        = "443"
+      protocol    = "HTTPS"
+      status_code = "HTTP_301"
+    }
   }
 }
+
+# resource "aws_lb_listener" "budibase_alb_http_listener" {
+#   load_balancer_arn = aws_lb.budibase_alb.arn
+#   protocol          = "HTTP"
+#   port              = 80
+
+#   default_action {
+#     type             = "forward"
+#     target_group_arn = aws_lb_target_group.budibase_alb_target_group.arn
+#   }
+# }
 
 resource "aws_lb_listener" "budibase_alb_https_listener" {
   load_balancer_arn = aws_lb.budibase_alb.arn
