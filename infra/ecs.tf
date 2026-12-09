@@ -221,4 +221,10 @@ resource "aws_ecs_service" "budibase_ecs_service" {
     container_port   = 80
     target_group_arn = aws_lb_target_group.budibase_alb_target_group.arn
   }
+
+  lifecycle {
+    ignore_changes = [
+      desired_count,
+    ]
+  }
 }
