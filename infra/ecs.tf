@@ -139,12 +139,13 @@ resource "aws_lb_target_group" "budibase_alb_target_group" {
   protocol    = "HTTP"
   port        = 80
 
-  deregistration_delay = 300
+  deregistration_delay = 30
   # slow_start = 90 ?
 
   health_check {
     protocol = "HTTP"
-    path     = "/"
+    port     = 80
+    path     = "/builder/auth/login"
     matcher  = "200-299,301-302"
   }
 }
@@ -153,6 +154,19 @@ resource "aws_lb_listener" "budibase_alb_listener" {
   load_balancer_arn = aws_lb.budibase_alb.arn
   protocol          = "HTTP"
   port              = 80
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.budibase_alb_target_group.arn
+  }
+}
+
+resource "aws_lb_listener" "budibase_alb_https_listener" {
+  load_balancer_arn = aws_lb.budibase_alb.arn
+  protocol          = "HTTPS"
+  port              = 443
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09"
+  certificate_arn   = data.aws_acm_certificate.budibase_alb.arn
 
   default_action {
     type             = "forward"
