@@ -204,6 +204,9 @@ resource "aws_ecs_service" "budibase_ecs_service" {
   enable_execute_command            = true
   propagate_tags                    = "TASK_DEFINITION"
 
+  deployment_minimum_healthy_percent = 0
+  deployment_maximum_percent         = 100
+
   network_configuration {
     subnets = tolist([
       for key in var.SUBNETS_BY_ENV[var.ENVIRONMENT] :
