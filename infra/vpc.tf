@@ -310,12 +310,20 @@ resource "aws_vpc_security_group_egress_rule" "allow_lb_egress" {
   cidr_ipv4         = "0.0.0.0/0"
 }
 
-resource "aws_vpc_security_group_ingress_rule" "allow_inbound_to_lb" {
+resource "aws_vpc_security_group_ingress_rule" "allow_inbound_http_to_lb" {
   security_group_id = aws_security_group.budibase_load_balancer.id
   cidr_ipv4         = "0.0.0.0/0"
   ip_protocol       = "tcp"
   from_port         = 80
   to_port           = 80
+}
+
+resource "aws_vpc_security_group_ingress_rule" "allow_inbound_https_to_lb" {
+  security_group_id = aws_security_group.budibase_load_balancer.id
+  cidr_ipv4         = "0.0.0.0/0"
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
 }
 
 resource "aws_security_group" "budibase_efs" {
