@@ -1,6 +1,7 @@
 output "lb_url" {
   description = "URL of load balancer"
-  value       = "http://${aws_lb.budibase_alb.dns_name}/"
+  value       = "https://${var.PREFIX}${var.ALB_SUBDOMAIN_SUFFIX}.${var.ALB_DOMAIN_NAME}/"
+  # value       = "http://${aws_lb.budibase_alb.dns_name}/"
 }
 
 output "http_api_url" {
