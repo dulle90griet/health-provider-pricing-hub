@@ -64,11 +64,16 @@ resource "aws_ecs_task_definition" "budibase_ecs_task" {
     {
       name      = "${local.budibase_container_name}"
       essential = true
-      image     = "${var.BUDIBASE_IMAGE_URL}"
+      image     = "${var.BUDIBASE_IMAGE_URL}:${var.BUDIBASE_IMAGE_VERSION}"
 
       # Resource allocation limits:
       cpu    = 2048 # 2 vCPU
       memory = 6144 # 6GB
+
+      # environment = [
+      #   { name = "AWS_REGION", value = var.AWS_REGION },
+      #   { name = "AWS_DEFAULT_REGION", value = var.AWS_REGION }
+      # ]
 
       portMappings = [
         {

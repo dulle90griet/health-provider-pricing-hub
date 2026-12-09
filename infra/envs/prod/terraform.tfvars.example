@@ -11,3 +11,5 @@ LAMBDA_DESTROY_SERVICE_VERSION   = "current"
 LAMBDA_CI_CHECKS_FOR_RDS_VERSION = "current"
 LAMBDA_SEED_DB_VERSION           = "current"
 LAMBDA_HTTP_API_VERSION          = "current"
+
+BUDIBASE_IMAGE_VERSION = "latest"

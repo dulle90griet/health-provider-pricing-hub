@@ -60,6 +60,11 @@ variable "BUDIBASE_IMAGE_URL" {
   description = "The URL of the Budibase image to use for the ECS container"
 }
 
+variable "BUDIBASE_IMAGE_VERSION" {
+  type        = string
+  description = "The version tag to append to the Budibase image URL"
+}
+
 variable "CODE_BUCKET" {
   type        = string
   description = "The name of the S3 bucket containing code for Lambdas, etc."
