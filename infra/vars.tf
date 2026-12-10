@@ -42,9 +42,27 @@ variable "IAM_USER" {
   description = "The name of the dev IAM user"
 }
 
+variable "ALB_DOMAIN_NAME" {
+  type        = string
+  description = "The URL of the domain pointed at the Application Load Balancer"
+}
+
+variable "ALB_SUBDOMAIN_SUFFIX" {
+  type        = string
+  description = <<-EOF
+    The suffix to append to the subdomain, e.g. if the project PREFIX is 'abc'
+    and this suffix is '-dev' the subdomain will be 'abc-dev'.
+  EOF
+}
+
 variable "BUDIBASE_IMAGE_URL" {
   type        = string
   description = "The URL of the Budibase image to use for the ECS container"
+}
+
+variable "BUDIBASE_IMAGE_VERSION" {
+  type        = string
+  description = "The version tag to append to the Budibase image URL"
 }
 
 variable "CODE_BUCKET" {

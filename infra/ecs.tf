@@ -64,11 +64,16 @@ resource "aws_ecs_task_definition" "budibase_ecs_task" {
     {
       name      = "${local.budibase_container_name}"
       essential = true
-      image     = "${var.BUDIBASE_IMAGE_URL}"
+      image     = "${var.BUDIBASE_IMAGE_URL}:${var.BUDIBASE_IMAGE_VERSION}"
 
       # Resource allocation limits:
       cpu    = 2048 # 2 vCPU
       memory = 6144 # 6GB
+
+      # environment = [
+      #   { name = "AWS_REGION", value = var.AWS_REGION },
+      #   { name = "AWS_DEFAULT_REGION", value = var.AWS_REGION }
+      # ]
 
       portMappings = [
         {
@@ -129,7 +134,7 @@ resource "aws_lb" "budibase_alb" {
     aws_subnet.public[key].id
   ])
 
-  # enable_deletion_protection = var.ENVIRONMENT == "prod"
+  enable_deletion_protection = var.ENVIRONMENT == "prod"
 }
 
 resource "aws_lb_target_group" "budibase_alb_target_group" {
@@ -139,20 +144,50 @@ resource "aws_lb_target_group" "budibase_alb_target_group" {
   protocol    = "HTTP"
   port        = 80
 
-  deregistration_delay = 300
+  deregistration_delay = 30
   # slow_start = 90 ?
 
   health_check {
     protocol = "HTTP"
-    path     = "/"
+    port     = 80
+    path     = "/builder/auth/login"
     matcher  = "200-299,301-302"
   }
 }
 
-resource "aws_lb_listener" "budibase_alb_listener" {
+resource "aws_lb_listener" "budibase_alb_http_redirect" {
   load_balancer_arn = aws_lb.budibase_alb.arn
   protocol          = "HTTP"
   port              = 80
+
+  default_action {
+    type = "redirect"
+
+    redirect {
+      port        = "443"
+      protocol    = "HTTPS"
+      status_code = "HTTP_301"
+    }
+  }
+}
+
+# resource "aws_lb_listener" "budibase_alb_http_listener" {
+#   load_balancer_arn = aws_lb.budibase_alb.arn
+#   protocol          = "HTTP"
+#   port              = 80
+
+#   default_action {
+#     type             = "forward"
+#     target_group_arn = aws_lb_target_group.budibase_alb_target_group.arn
+#   }
+# }
+
+resource "aws_lb_listener" "budibase_alb_https_listener" {
+  load_balancer_arn = aws_lb.budibase_alb.arn
+  protocol          = "HTTPS"
+  port              = 443
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09"
+  certificate_arn   = data.aws_acm_certificate.budibase_alb.arn
 
   default_action {
     type             = "forward"
@@ -165,14 +200,17 @@ resource "aws_ecs_service" "budibase_ecs_service" {
   cluster         = aws_ecs_cluster.budibase_cluster.id
   task_definition = aws_ecs_task_definition.budibase_ecs_task.arn
 
-  launch_type                   = "FARGATE"
-  platform_version              = "LATEST"
-  scheduling_strategy           = "REPLICA"
-  desired_count                 = var.BUDIBASE_TASK_COUNT
-  availability_zone_rebalancing = "ENABLED"
-  #   - Health check grace period: 0 (disabled)
-  enable_execute_command = true
-  propagate_tags         = "TASK_DEFINITION"
+  launch_type                       = "FARGATE"
+  platform_version                  = "LATEST"
+  scheduling_strategy               = "REPLICA"
+  desired_count                     = var.BUDIBASE_TASK_COUNT
+  availability_zone_rebalancing     = "DISABLED"
+  health_check_grace_period_seconds = 180
+  enable_execute_command            = true
+  propagate_tags                    = "TASK_DEFINITION"
+
+  deployment_minimum_healthy_percent = 0
+  deployment_maximum_percent         = 100
 
   network_configuration {
     subnets = tolist([
@@ -187,5 +225,11 @@ resource "aws_ecs_service" "budibase_ecs_service" {
     container_name   = local.budibase_container_name
     container_port   = 80
     target_group_arn = aws_lb_target_group.budibase_alb_target_group.arn
+  }
+
+  lifecycle {
+    ignore_changes = [
+      desired_count,
+    ]
   }
 }

@@ -3,8 +3,13 @@
 ENVIRONMENT = "dev"
 CODE_BUCKET = "my-code-bucket-dev"
 
+ALB_DOMAIN_NAME      = "domain.com"
+ALB_SUBDOMAIN_SUFFIX = "-dev"
+
 LAMBDA_CREATE_SERVICE_VERSION    = "current"
 LAMBDA_DESTROY_SERVICE_VERSION   = "current"
 LAMBDA_CI_CHECKS_FOR_RDS_VERSION = "current"
 LAMBDA_SEED_DB_VERSION           = "current"
 LAMBDA_HTTP_API_VERSION          = "current"
+
+BUDIBASE_IMAGE_VERSION = "latest"

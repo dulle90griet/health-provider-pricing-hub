@@ -456,6 +456,8 @@ jobs:
           LAMBDA_CI_CHECKS_FOR_RDS_VERSION = "$LAMBDA_CI_CHECKS_FOR_RDS_VERSION"
           LAMBDA_SEED_DB_VERSION           = "$LAMBDA_SEED_DB_VERSION"
           LAMBDA_HTTP_API_VERSION          = "$LAMBDA_HTTP_API_VERSION"
+
+          BUDIBASE_IMAGE_VERSION = "${{ vars.BUDIBASE_IMAGE_VERSION }}"
           EOF
           echo "envs/stage/terraform.tfvars generated."
           
@@ -628,10 +630,62 @@ jobs:
             exit 1
           fi
 
+      - name: "Check initial ECS desiredCount"
+        id: check-initial-desired-count
+        if: ${{ steps.terraform-plan.outputs.runapply == 'true' }}
+        run: |
+          DESIRED_COUNT="$(aws ecs describe-services \
+            --cluster "${{ steps.terraform-apply.outputs.cluster_name }}" \
+            --services "${{ steps.terraform-apply.outputs.service_name }}" \
+            | jq -r '.services[0].desiredCount')"
+          echo "desired_count=$DESIRED_COUNT" >> $GITHUB_OUTPUT
+
+      - name: "Lambda integration test: destroy-instance-lambda"
+        if: >-
+          ${{ steps.terraform-plan.outputs.runapply == 'true' &&
+           steps.check-initial-desired-count.outputs.desired_count > 0 }}
+        run: |
+          # Code should be identical to the post-Budibase checks integration test
+
+          # Confirm desiredCount is still > 0
+          DESIRED_COUNT="$(aws ecs describe-services \
+            --cluster "${{ steps.terraform-apply.outputs.cluster_name }}" \
+            --services "${{ steps.terraform-apply.outputs.service_name }}" \
+            | jq -r '.services[0].desiredCount')"
+          if [ "$DESIRED_COUNT" -lt 1 ]; then
+            echo "Non-compliant integration test environment:" \
+              "ECS desiredCount is $DESIRED_COUNT. Should be 1 or more."
+            exit 1
+          else
+            echo "Integration test environment meets expectations. ECS desiredCount > 0."
+          fi
+
+          # Invoke the Lambda function
+          FUNC_NAME="${{ steps.terraform-apply.outputs.destroy_service_function_name }}"
+          echo "Invoking Lambda function $FUNC_NAME ..."
+          aws lambda invoke --function-name "$FUNC_NAME" lambda.out
+
+          # Confirm ECS desiredCount is now 0
+          DESIRED_COUNT="$(aws ecs describe-services \
+            --cluster "${{ steps.terraform-apply.outputs.cluster_name }}" \
+            --services "${{ steps.terraform-apply.outputs.service_name }}" \
+            | jq -r '.services[0].desiredCount')"
+          if [ "$DESIRED_COUNT" != 0 ]; then
+            echo "Integration test failed: expected desiredCount 0 after" \
+              "$FUNC_NAME run, got $DESIRED_COUNT."
+            exit 1
+          else
+            echo "Integration test successful: after $FUNC_NAME run, desiredCount is 0."
+
+            # Sleep to give ECS plenty of time to begin stopping the task
+            sleep 30s
+          fi
+
+
       - name: "Lambda integration test: create-instance-lambda"
         if: ${{ steps.terraform-plan.outputs.runapply == 'true' }}
         run: |
-          # Confirm Terraform applied with BUDIBASE_TASK_COUNT=0
+          # Confirm Terraform desiredCount is 0
           DESIRED_COUNT="$(aws ecs describe-services \
             --cluster "${{ steps.terraform-apply.outputs.cluster_name }}" \
             --services "${{ steps.terraform-apply.outputs.service_name }}" \
@@ -708,7 +762,9 @@ jobs:
           EOF
 
       - name: "Lambda integration test: destroy-instance-lambda"
-        if: ${{ steps.terraform-plan.outputs.runapply == 'true' }}
+        if: >-
+          ${{ steps.terraform-plan.outputs.runapply == 'true' &&
+           steps.check-initial-desired-count.outputs.desired_count < 1 }}
         run: |
           # Confirm desiredCount is still 1
           DESIRED_COUNT="$(aws ecs describe-services \

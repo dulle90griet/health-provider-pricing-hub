@@ -215,6 +215,8 @@ jobs:
           LAMBDA_CI_CHECKS_FOR_RDS_VERSION = "${{ steps.promote-lambda-code.outputs.lambda_ci_checks_for_rds_version }}"
           LAMBDA_SEED_DB_VERSION           = "${{ steps.promote-lambda-code.outputs.lambda_seed_db_version }}"
           LAMBDA_HTTP_API_VERSION          = "${{ steps.promote-lambda-code.outputs.lambda_http_api_version }}"
+
+          BUDIBASE_IMAGE_VERSION = "${{ vars.BUDIBASE_IMAGE_VERSION }}"
           EOF
           echo "envs/prod/terraform.tfvars generated."
 
