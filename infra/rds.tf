@@ -1,3 +1,7 @@
+locals {
+  is_prod = var.ENVIRONMENT == "prod"
+}
+
 resource "aws_db_parameter_group" "main" {
   name   = "${var.PREFIX}-${var.ENVIRONMENT}-db-parameters-main"
   family = "postgres17"
@@ -41,12 +45,12 @@ resource "aws_db_instance" "main" {
   master_user_secret_kms_key_id = aws_kms_key.rds_master_user_secret.arn
 
   parameter_group_name      = aws_db_parameter_group.main.name
-  skip_final_snapshot       = var.ENVIRONMENT != "prod"
+  skip_final_snapshot       = !local.is_prod
   final_snapshot_identifier = "${var.PREFIX}-${var.ENVIRONMENT}-db-final-snapshot-${replace(timestamp(), ":", "-")}"
   copy_tags_to_snapshot     = true
   maintenance_window        = "Sun:03:00-Sun:06:00"
 
-  backup_retention_period = 14
+  backup_retention_period = local.is_prod ? 14 : 1
   backup_window           = "07:20-08:50"
 
   # monitoring_interval ?
@@ -61,6 +65,8 @@ resource "aws_db_instance" "main" {
   vpc_security_group_ids = [aws_security_group.rds_database_main.id]
 
   apply_immediately = false
+
+  deletion_protection = var.ENVIRONMENT == "prod"
 
   lifecycle {
     ignore_changes = [
