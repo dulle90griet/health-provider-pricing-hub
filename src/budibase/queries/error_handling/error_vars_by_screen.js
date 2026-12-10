@@ -24,7 +24,7 @@ const fieldDisplays = {
   "service_id": "Service ID",
   "consumable_id": "Consumable ID",
   "cost_gbp": "Cost (GBP)",
-};;
+};
 
 // /job-title
 const screenDatum = "job title";
@@ -58,7 +58,7 @@ const fieldDisplays = {
   "cost_type": "Cost Type",
   "cost_description": "Cost Description",
   "budgeted_spend_gbp": "Budgeted Spend (GBP)",
-}
+};
 
 // /service
 const screenDatum = "service";
