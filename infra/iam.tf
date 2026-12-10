@@ -1,4 +1,4 @@
-# Create ECS Task Iam role. Trusted entity type: AWS service. Use case: Elastic Container Service Task. Permissions policies: none for now. Add client and project tags. Once created, use the `aws:SourceAccount` or `aws:SourceArn` condition keys in the trust relationship policy to prevent the confused deputy security issue. See here (https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html?icmpid=docs_ecs_hp-task-definition) and here (https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html). Add a statement allowing "ssmmessages:CreateControlChannel", "ssmmessages:CreateDataChannel", "ssmmessages:OpenControlChannel" and "ssmmessages:OpenDataChannel".
+# IAM roles and policies for ECS
 
 resource "aws_iam_role" "budibase_ecs_task" {
   name = "${var.PREFIX}${var.ENVIRONMENT}BudibaseTFRoleForECSTask"
@@ -50,7 +50,7 @@ resource "aws_iam_role_policy_attachment" "budibase_ecs_task_policy" {
   policy_arn = aws_iam_policy.budibase_ecs_task_policy.arn
 }
 
-# Create ECS Task Execution IAM role. Trusted entity type: AWS service. Use case: Elastic Container Service Task Execution Role. Permissions policies: just the required AmazonECSTaskExecutionRolePolicy to begin with. Add client and project tags. Not sure if I need to worry about the confused deputy security issue in this case.
+# ECS task execution role
 
 resource "aws_iam_role" "budibase_ecs_task_execution" {
   name = "${var.PREFIX}${var.ENVIRONMENT}BudibaseTFRoleForECSTaskExecution"
@@ -73,9 +73,6 @@ data "aws_iam_policy" "ecs_task_execution_role_policy" {
   arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
-# Create IAM policy allowing `kms:GenerateDataKeyWithoutPlaintext` and `kms:Decrypt` on the ARN of the KMS key for managed storage. Add client and project tags.
-# Create IAM policy allowing `kms:GenerateDataKeyWithoutPlaintext` and `kms:Decrypt` on the ARN of the KMS key for ephemeral storage. Add client and project tags.
-
 resource "aws_iam_policy" "budibase_task_execution_kms_policy" {
   policy = jsonencode({
     Version = "2012-10-17"
@@ -95,7 +92,7 @@ resource "aws_iam_policy" "budibase_task_execution_kms_policy" {
   })
 }
 
-# Add these policies to the Task Execution Role.
+# Add these policies to the Task Execution Role
 
 resource "aws_iam_role_policy_attachment" "budibase_task_execution_managed_policy" {
   role       = aws_iam_role.budibase_ecs_task_execution.name
@@ -109,6 +106,7 @@ resource "aws_iam_role_policy_attachment" "budibase_task_execution_kms_policy" {
 
 
 # IAM roles and policies for Lambda execution
+
 data "aws_iam_policy_document" "lambda_assume_role" {
   statement {
     effect = "Allow"
@@ -481,8 +479,55 @@ resource "aws_iam_role_policy_attachment" "db_operations_lambda_eni_managed_poli
   policy_arn = data.aws_iam_policy.lambda_eni_management_access_policy.arn
 }
 
-
 resource "aws_iam_role_policy_attachment" "db_operations_lambda_s3_access_policy_attachment" {
   role       = aws_iam_role.db_operations_lambda_execution_role.name
   policy_arn = aws_iam_policy.db_operations_lambda_s3_access_policy.arn
+}
+
+# IAM roles and policies for EventBridge Scheduler
+
+resource "aws_iam_role" "budibase_spin_up_scheduler_role" {
+  name = "${var.PREFIX}${var.ENVIRONMENT}SchedulerRoleForBudibaseSpinUp"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action = "sts:AssumeRole"
+        Effect = "Allow"
+        Principal = {
+          Service = "scheduler.amazonaws.com"
+        }
+        Condition = {
+          StringEquals = {
+            "aws:SourceAccount" = data.aws_caller_identity.current.account_id
+          }
+        }
+      }
+    ]
+
+  })
+}
+
+data "aws_iam_policy_document" "budibase_spin_up_scheduler_policy_doc" {
+  statement {
+    sid     = "BudibaseSpinUpScheduler"
+    effect  = "Allow"
+    actions = ["lambda:InvokeFunction"]
+    resources = [
+      aws_lambda_function.create_instance_lambda.arn,
+      "${aws_lambda_function.create_instance_lambda.arn}:*"
+    ]
+  }
+}
+
+resource "aws_iam_policy" "budibase_spin_up_scheduler_policy" {
+  name        = "${var.PREFIX}${var.ENVIRONMENT}SchedulerPolicyForCreateInstanceLambda"
+  description = "Policy allowing the EventBridge Scheduler to invoke the Budibase Create Instance Lambda"
+  policy      = data.aws_iam_policy_document.budibase_spin_up_scheduler_policy_doc.json
+}
+
+resource "aws_iam_role_policy_attachment" "create_instance_scheduler_policy_attachment" {
+  role       = aws_iam_role.budibase_spin_up_scheduler_role.name
+  policy_arn = aws_iam_policy.budibase_spin_up_scheduler_policy.arn
 }
