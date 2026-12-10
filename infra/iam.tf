@@ -484,7 +484,7 @@ resource "aws_iam_role_policy_attachment" "db_operations_lambda_s3_access_policy
   policy_arn = aws_iam_policy.db_operations_lambda_s3_access_policy.arn
 }
 
-# IAM roles and policies for EventBridge Scheduler
+# IAM roles and policies for EventBridge Schedulers
 
 resource "aws_iam_role" "budibase_spin_up_scheduler_role" {
   name = "${var.PREFIX}${var.ENVIRONMENT}SchedulerRoleForBudibaseSpinUp"
@@ -530,4 +530,50 @@ resource "aws_iam_policy" "budibase_spin_up_scheduler_policy" {
 resource "aws_iam_role_policy_attachment" "create_instance_scheduler_policy_attachment" {
   role       = aws_iam_role.budibase_spin_up_scheduler_role.name
   policy_arn = aws_iam_policy.budibase_spin_up_scheduler_policy.arn
+}
+
+resource "aws_iam_role" "budibase_spin_down_scheduler_role" {
+  name = "${var.PREFIX}${var.ENVIRONMENT}SchedulerRoleForBudibaseSpinDown"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action = "sts:AssumeRole"
+        Effect = "Allow"
+        Principal = {
+          Service = "scheduler.amazonaws.com"
+        }
+        Condition = {
+          StringEquals = {
+            "aws:SourceAccount" = data.aws_caller_identity.current.account_id
+          }
+        }
+      }
+    ]
+
+  })
+}
+
+data "aws_iam_policy_document" "budibase_spin_down_scheduler_policy_doc" {
+  statement {
+    sid     = "BudibaseSpinDownScheduler"
+    effect  = "Allow"
+    actions = ["lambda:InvokeFunction"]
+    resources = [
+      aws_lambda_function.destroy_instance_lambda.arn,
+      "${aws_lambda_function.destroy_instance_lambda.arn}:*"
+    ]
+  }
+}
+
+resource "aws_iam_policy" "budibase_spin_down_scheduler_policy" {
+  name        = "${var.PREFIX}${var.ENVIRONMENT}SchedulerPolicyForDestroyInstanceLambda"
+  description = "Policy allowing the EventBridge Scheduler to invoke the Budibase Destroy Instance Lambda"
+  policy      = data.aws_iam_policy_document.budibase_spin_down_scheduler_policy_doc.json
+}
+
+resource "aws_iam_role_policy_attachment" "destroy_instance_scheduler_policy_attachment" {
+  role       = aws_iam_role.budibase_spin_down_scheduler_role.name
+  policy_arn = aws_iam_policy.budibase_spin_down_scheduler_policy.arn
 }
