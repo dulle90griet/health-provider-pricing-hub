@@ -676,6 +676,9 @@ jobs:
             exit 1
           else
             echo "Integration test successful: after $FUNC_NAME run, desiredCount is 0."
+
+            # Sleep to give ECS plenty of time to begin stopping the task
+            sleep 30s
           fi
 
 
