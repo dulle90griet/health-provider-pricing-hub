@@ -35,7 +35,8 @@ def get_direct_cost(
         "service",
         "consumable_id",
         "consumable",
-        "cost_gbp",
+        "quantity",
+        # "cost_gbp",
     ]
     sort_clauses = SortClauses(sort, whitelist=valid_sort_columns)
     sort_clause_sql = sort_clauses.to_sql()
@@ -49,6 +50,8 @@ def get_direct_cost(
             ,dc.consumable_id
             ,c.consumable_name AS consumable
             ,c.default_unit_cost_gbp AS cost_gbp
+            ,dc.quantity
+            ,dc.quantity * c.default_unit_cost_gbp AS total_cost_gbp
             -- ,dc.cost_gbp
         FROM direct_cost dc
         LEFT OUTER JOIN service s
