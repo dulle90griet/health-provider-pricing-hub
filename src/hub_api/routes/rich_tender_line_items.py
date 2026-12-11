@@ -56,7 +56,7 @@ BASE_CTE_SQL = """
         ,direct_costs_summed AS (
             SELECT
                 dc.service_id
-                ,SUM(c.default_unit_cost_gbp) AS total_cost_gbp
+                ,SUM(dc.quantity * c.default_unit_cost_gbp) AS total_cost_gbp
             FROM direct_cost dc
             LEFT OUTER JOIN consumable c
                 ON dc.consumable_id = c.id
