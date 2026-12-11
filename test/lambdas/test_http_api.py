@@ -266,9 +266,7 @@ ALL_POST_HANDLERS = [
     (
         post_direct_cost,
         "/direct-cost",
-        DirectCostLaxList(
-            {"service_id": 1, "consumable_id": 2, "cost_gbp": Decimal("12.50")}
-        ),
+        DirectCostLaxList({"service_id": 1, "consumable_id": 2, "quantity": 1}),
     ),
     (
         post_client,
@@ -336,7 +334,7 @@ ALL_PATCH_HANDLERS_SINGLE_PATCH = [
         patch_direct_cost,
         "/direct-cost/1/2",
         ("1", "2"),
-        UpdateDirectCost(cost_gbp=1),
+        UpdateDirectCost(quantity=10),
     ),
     (
         patch_client,
@@ -531,7 +529,7 @@ class TestGetHandlersReturnCursorRows:
             ),
             (get_overhead_cost, [{"id": 1, "budgeted_spend_gbp": 2147483647}]),
             (get_labour_cost, [{"service_id": 1, "required_time_mins": 0}]),
-            (get_direct_cost, [{"service_id": 1, "cost_gbp": Decimal("999.99")}]),
+            (get_direct_cost, [{"service_id": 1, "quantity": 2147483647}]),
             (get_client, [{"id": 1, "client_name": "A" * 50}]),
             (get_client_names, [{"id": 1, "client_name": "A" * 50}]),
             (
@@ -740,7 +738,7 @@ SORT_TO_TEST = {
     get_service: ["xero_code"],
     get_overhead_cost: ["-budgeted_spend_gbp"],
     get_labour_cost: ["title_engaged_id"],
-    get_direct_cost: ["-cost_gbp"],
+    get_direct_cost: ["-quantity"],
     get_client: ["-client_name"],
     get_tender: ["-date_created"],
     get_tender_line_items: ["total_number_pa"],
@@ -1113,7 +1111,7 @@ class TestGetHandlersCustomSorting:
             ),
             (get_overhead_cost, ["-cost_type"], '"cost_type" DESC'),
             (get_labour_cost, ["required_time_mins"], '"required_time_mins" ASC'),
-            (get_direct_cost, ["cost_gbp"], '"cost_gbp" ASC'),
+            (get_direct_cost, ["quantity"], '"quantity" ASC'),
             (get_client, ["-client_name"], '"client_name" DESC'),
             (get_tender, ["date_created"], '"date_created" ASC'),
         ],
@@ -1598,16 +1596,14 @@ class TestPostHandlersSQLReflectsParams:
         "body, expected_params",
         [
             (
-                DirectCostLaxList(
-                    {"service_id": 1, "consumable_id": 2, "cost_gbp": Decimal("12.50")}
-                ),
-                [1, 2, Decimal("12.50")],
+                DirectCostLaxList({"service_id": 1, "consumable_id": 2, "quantity": 1}),
+                [1, 2, 1],
             ),
             (
                 DirectCostLaxList(
-                    {"service_id": 5, "consumable_id": 8, "cost_gbp": "999.99"}
+                    {"service_id": 5, "consumable_id": 8, "quantity": "999"}
                 ),
-                [5, 8, Decimal("999.99")],
+                [5, 8, 999],
             ),
         ],
     )
@@ -1908,25 +1904,25 @@ class TestPatchHandlersSQLAndParamsReflectBody:
         [
             (
                 ("1", "2"),
-                UpdateDirectCost(cost_gbp="15.00"),
+                UpdateDirectCost(quantity=200),
                 [
                     "UPDATE direct_cost SET",
-                    "cost_gbp =",
+                    "quantity =",
                     "WHERE service_id = %s",
                     "AND consumable_id = %s",
                 ],
-                [Decimal("15.00"), 1, 2],
+                [200, 1, 2],
             ),
             (
                 ("1000", "27"),
-                UpdateDirectCost(cost_gbp="999.99"),
+                UpdateDirectCost(quantity=3),
                 [
                     "UPDATE direct_cost SET",
-                    "cost_gbp =",
+                    "quantity =",
                     "WHERE service_id = %s",
                     "AND consumable_id = %s",
                 ],
-                [Decimal("999.99"), 1000, 27],
+                [3, 1000, 27],
             ),
         ],
     )
@@ -2181,7 +2177,7 @@ class TestAPIResolverWithInvalidQueryParameters:
                 ["faketable.fakecolumn", "-servizio", "required_time_mins"],
             ),
             ("/direct-cost", ["invalid_column"]),
-            ("/direct-cost", ["-lines_per_page", "faketable.fakecolumn,cost_gbp"]),
+            ("/direct-cost", ["-lines_per_page", "faketable.fakecolumn,quantity"]),
             ("/client", ["invalid_column"]),
             ("/client", ["client_name", "-sprezzatura", "-faketable.fakecolumn"]),
             ("/tender", ["invalid_column"]),
