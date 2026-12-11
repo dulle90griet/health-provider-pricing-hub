@@ -503,6 +503,7 @@ def initialize_database(psql_conn):
             CREATE TABLE "direct_cost" (
                 "service_id" int NOT NULL
                 ,"consumable_id" int NOT NULL
+                ,"quantity" int NOT NULL
                 -- ,"cost_gbp" decimal(7,4) NOT NULL
                 ,PRIMARY KEY ("service_id", "consumable_id")
             );
