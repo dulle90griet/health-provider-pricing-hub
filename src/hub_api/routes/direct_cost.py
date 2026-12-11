@@ -115,13 +115,13 @@ def patch_direct_cost(
     )
     logger.info(body)
 
-    if "cost_gbp" not in body.model_fields_set:
+    if "quantity" not in body.model_fields_set:
         return None
-    updated_cost = body.model_dump()["cost_gbp"]
+    updated_cost = body.model_dump()["quantity"]
 
     patch_direct_cost_sql = SQL("""
             UPDATE direct_cost
-            SET cost_gbp = %s
+            SET quantity = %s
             WHERE service_id = %s
                 AND consumable_id = %s
     """)
