@@ -79,7 +79,7 @@ def get_direct_cost(
 # @app.post("/direct-cost")
 def post_direct_cost(body: Annotated[DirectCostLaxList, Body()]) -> None:
     """POST method for direct_cost table"""
-    columns = ("service_id", "consumable_id", "cost_gbp")
+    columns = ("service_id", "consumable_id", "quantity")
     rows = body.root
 
     logger.info("POST into direct_cost values:")
