@@ -15,7 +15,8 @@ class DirectCost(BaseModel):
 
     service_id: Annotated[int, Field(ge=1, le=2**31 - 1)]
     consumable_id: Annotated[int, Field(ge=1, le=2**31 - 1)]
-    cost_gbp: Annotated[Decimal, Field(max_digits=7, decimal_places=4)]
+    quantity: Annotated[int, Field(ge=1, le=2**31 - 1)]
+    # cost_gbp: Annotated[Decimal, Field(max_digits=7, decimal_places=4)]
 
 
 DirectCostLaxList = build_lax_list_model(DirectCost)  # LaxList for POST
