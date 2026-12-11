@@ -1,6 +1,5 @@
 """Pydantic models for requests on /direct-cost routes."""
 
-from decimal import Decimal
 from typing_extensions import Annotated
 from pydantic import BaseModel, Field
 from pydantic_strict_partial import create_partial_model
