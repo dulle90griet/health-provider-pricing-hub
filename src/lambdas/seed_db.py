@@ -778,8 +778,8 @@ def seed_direct_cost(psql_conn, n: int, service_count: int, consumable_count: in
         rows.append(row)
 
     insert_direct_cost_sql = """
-        INSERT INTO direct_cost (service_id, consumable_id)
-        VALUES (%s, %s)
+        INSERT INTO direct_cost (service_id, consumable_id, quantity)
+        VALUES (%s, %s, 1)
     """  # cost_gbp and final %s removed
 
     count_direct_cost_sql = "SELECT COUNT(*) FROM direct_cost;"
