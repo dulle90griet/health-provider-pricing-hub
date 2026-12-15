@@ -49,7 +49,7 @@ def get_direct_cost(
             ,s.service_name AS service
             ,dc.consumable_id
             ,c.consumable_name AS consumable
-            ,c.default_unit_cost_gbp AS cost_gbp
+            ,c.default_unit_cost_gbp AS unit_cost_gbp
             ,dc.quantity
             ,dc.quantity * c.default_unit_cost_gbp AS total_cost_gbp
             -- ,dc.cost_gbp
