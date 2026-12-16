@@ -35,7 +35,8 @@ def get_direct_cost(
         "service",
         "consumable_id",
         "consumable",
-        "cost_gbp",
+        "quantity",
+        # "cost_gbp",
     ]
     sort_clauses = SortClauses(sort, whitelist=valid_sort_columns)
     sort_clause_sql = sort_clauses.to_sql()
@@ -48,7 +49,9 @@ def get_direct_cost(
             ,s.service_name AS service
             ,dc.consumable_id
             ,c.consumable_name AS consumable
-            ,c.default_unit_cost_gbp AS cost_gbp
+            ,c.default_unit_cost_gbp AS unit_cost_gbp
+            ,dc.quantity
+            ,dc.quantity * c.default_unit_cost_gbp AS total_cost_gbp
             -- ,dc.cost_gbp
         FROM direct_cost dc
         LEFT OUTER JOIN service s
@@ -76,7 +79,7 @@ def get_direct_cost(
 # @app.post("/direct-cost")
 def post_direct_cost(body: Annotated[DirectCostLaxList, Body()]) -> None:
     """POST method for direct_cost table"""
-    columns = ("service_id", "consumable_id", "cost_gbp")
+    columns = ("service_id", "consumable_id", "quantity")
     rows = body.root
 
     logger.info("POST into direct_cost values:")
@@ -112,13 +115,13 @@ def patch_direct_cost(
     )
     logger.info(body)
 
-    if "cost_gbp" not in body.model_fields_set:
+    if "quantity" not in body.model_fields_set:
         return None
-    updated_cost = body.model_dump()["cost_gbp"]
+    updated_cost = body.model_dump()["quantity"]
 
     patch_direct_cost_sql = SQL("""
             UPDATE direct_cost
-            SET cost_gbp = %s
+            SET quantity = %s
             WHERE service_id = %s
                 AND consumable_id = %s
     """)

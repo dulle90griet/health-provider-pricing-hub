@@ -109,7 +109,7 @@ def patch_client(client_id: int, body: Annotated[UpdateClient, Body()]) -> None:
         return None
     updated_client_name = body.model_dump()["client_name"]
 
-    patch_direct_cost_sql = SQL("""
+    patch_client_sql = SQL("""
             UPDATE client
             SET client_name = %s
             WHERE id = %s
@@ -117,7 +117,7 @@ def patch_client(client_id: int, body: Annotated[UpdateClient, Body()]) -> None:
 
     with DatabaseCursor() as cursor:
         cursor.execute(
-            patch_direct_cost_sql,
+            patch_client_sql,
             [updated_client_name, int(client_id)],
         )
 
