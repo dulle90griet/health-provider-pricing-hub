@@ -23,7 +23,7 @@ def get_tender_pdf(
 ) -> str:
     """GET method triggers generation of tender PDF and returns URL."""
 
-    tender_details = get_tender_single(tender_id)
+    details = get_tender_single(tender_id)[0]
 
     # HACKY FOR NOW: MANUAL UNPAGINATED RICH TENDER LONE ITEMS
 
@@ -147,19 +147,33 @@ def get_tender_pdf(
 
     with DatabaseCursor() as cursor:
         cursor.execute(get_rich_line_items_sql)
-        tender_line_items = cursor.fetchall()
+        results = cursor.fetchall()
+    items = []
+    for result in results:
+        recommended_total = result["total_number_pa"] * result["recommended_unit_price_gbp"]
+        proposed_unit = result["unit_price_override_gbp"] or result["our_current_unit_price_gbp"]
+        proposed_total = result["total_number_pa"] * proposed_unit
 
-    tender_totals = get_rich_tender_line_items_totals(tender_id)
+        items.append(
+            {
+                "category": result["service_category"],
+                "service": result["service"],
+                "total_number_pa": result["total_number_pa"],
+                "recommended_unit_price": result["recommended_unit_price_gbp"],
+                "recommended total": recommended_total,
+                "proposed_unit_price": proposed_unit,
+                "proposed_total": proposed_total,
+            }
+        )
 
-    tender_line_items.pop("tender_id")
-    tender_line_items.pop("tender_title")
-    tender_totals.pop("tender_id")
-    tender_totals.pop("tender_title")
+    totals = get_rich_tender_line_items_totals(tender_id)[0]
+    totals.pop("tender_id")
+    totals.pop("tender_title")
 
     data = {
-        "details": tender_details,
-        "line_items": tender_line_items,
-        "totals": tender_totals,
+        "details": details,
+        "items": items,
+        "totals": totals,
     }
 
     response = lambda_client.invoke(
@@ -167,7 +181,6 @@ def get_tender_pdf(
         InvocationType="RequestResponse",
         Payload=json.dumps(
             {
-                "tender_id": tender_id, # Come back to this -- probably not necessary
                 "data": data
             },
             cls=CustomJSONEncoder,

@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Tender {{ tender.reference }}</title>
+  <title>Tender: {{ details.title }}</title>
   <style>
     /* Font must be bundled in ./fonts by the Dockerfile. */
     @page {
       size: A4;
       margin: 22mm 15mm 22mm 15mm;
-      @top-left  { content: "Tender {{ tender.reference }}"; font-size: 8pt; color: #666; }
+      @top-left  { content: "Tender: {{ details.title }}"; font-size: 8pt; color: #666; }
       @bottom-left  { content: "Generated {{ generated_at.strftime('%d %b %Y %H:%M') }} UTC"; font-size: 8pt; color: #666; }
       @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #666; }
     }
@@ -27,7 +27,7 @@
   </style>
 </head>
 <body>
-  <h1>{{ tender.title }}</h1>
+  <h1>{{ details.title }}</h1>
   <dl class="meta">
     <dt>Tender ID</dt><dd>{{ details.id }}</dd>
     <dt>Client</dt><dd>{{ details.client }}</dd>
