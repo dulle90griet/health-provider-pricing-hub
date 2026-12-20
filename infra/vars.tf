@@ -65,6 +65,11 @@ variable "BUDIBASE_IMAGE_VERSION" {
   description = "The version tag to append to the Budibase image URL"
 }
 
+variable "PDF_RENDERER_IMAGE_VERSION" {
+  type        = string
+  description = "The version tag to append to the PDF renderer image URL"
+}
+
 variable "CODE_BUCKET" {
   type        = string
   description = "The name of the S3 bucket containing code for Lambdas, etc."
@@ -149,4 +154,10 @@ variable "LAMBDA_POWERTOOLS_LAYER_ARN" {
   type        = string
   description = "The ARN of the AWS-managed Lambda Powertools layer and version to use"
   default     = "arn:aws:lambda:eu-west-2:017000801446:layer:AWSLambdaPowertoolsPythonV3-python312-x86_64:33"
+}
+
+variable "PDF_KEY_PREFIX" {
+  type        = string
+  description = "The key prefix to use for generated PDFs stored in S3."
+  default     = "tenders/"
 }

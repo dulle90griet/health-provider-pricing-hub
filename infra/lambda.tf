@@ -223,7 +223,8 @@ resource "aws_lambda_function" "http_api_lambda" {
 
   environment {
     variables = {
-      "RDS_LOGIN_SECRET" = aws_secretsmanager_secret.rds_connection_info.name
+      "RDS_LOGIN_SECRET"      = aws_secretsmanager_secret.rds_connection_info.name,
+      "PDF_RENDERER_FUNCTION" = aws_lambda_function.pdf_renderer_lambda.arn,
     }
   }
 }
@@ -274,4 +275,44 @@ resource "aws_lambda_function" "db_operations_lambda" {
   lifecycle {
     ignore_changes = [filename, source_code_hash]
   }
+}
+
+
+#######################################
+## PDF GENERATION
+#######################################
+
+# NOTE: the image tag must already exist in ECR when this is created.
+# First run:  terraform apply -target=aws_ecr_repository.pdf_renderer
+# then build and push the image, then run a full `terraform apply`.
+resource "aws_lambda_function" "pdf_renderer_lambda" {
+  function_name = "${var.PREFIX}-${var.ENVIRONMENT}-render-pdf-lambda"
+  role          = aws_iam_role.pdf_renderer.arn
+  package_type  = "Image"
+  image_uri     = "${aws_ecr_repository.pdf_renderer.repository_url}:${var.PDF_RENDERER_IMAGE_VERSION}"
+  architectures = ["arm64"]
+  memory_size   = 2048
+  timeout       = 25 # keep under the API Gateway HTTP API 30s limit
+
+  vpc_config {
+    subnet_ids         = values(aws_subnet.private)[*].id
+    security_group_ids = [aws_security_group.pdf_renderer.id]
+  }
+
+  environment {
+    variables = {
+      BUCKET_NAME             = aws_s3_bucket.pdf.id
+      KEY_PREFIX              = var.PDF_KEY_PREFIX
+      KMS_KEY_ID              = aws_kms_key.pdf.arn
+      URL_TTL_SECONDS         = "300"
+      POWERTOOLS_SERVICE_NAME = "pdf-renderer"
+      POWERTOOLS_LOG_LEVEL    = "INFO"
+    }
+  }
+
+  depends_on = [
+    # data.aws_cloudwatch_log_group.pdf_renderer,
+    aws_iam_role_policy_attachment.pdf_renderer_vpc_logs,
+    aws_iam_role_policy.pdf_renderer,
+  ]
 }

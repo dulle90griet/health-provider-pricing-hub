@@ -54,6 +54,9 @@ from .rich_tender_line_items import (
     get_rich_tender_line_items,
     get_rich_tender_line_items_totals,
 )
+from .pdf_tender import (
+    get_tender_pdf,
+)
 
 __all__ = [
     "get_client",
@@ -92,4 +95,5 @@ __all__ = [
     "patch_tender_line_item",
     "get_rich_tender_line_items",
     "get_rich_tender_line_items_totals",
+    "get_tender_pdf",
 ]

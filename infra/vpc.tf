@@ -390,3 +390,24 @@ resource "aws_vpc_security_group_egress_rule" "allow_lambda_https_egress_to_inte
   to_port           = 443
   cidr_ipv4         = "0.0.0.0/0"
 }
+
+#######################################
+## PDF GENERATION
+#######################################
+data "aws_ec2_managed_prefix_list" "s3" {
+  name = "com.amazonaws.${data.aws_region.current.region}.s3"
+}
+
+resource "aws_security_group" "pdf_renderer" {
+  name        = "${var.PREFIX}-${var.ENVIRONMENT}-pdf-renderer"
+  description = "PDF renderer: egress to S3 only"
+  vpc_id      = local.vpc_id
+
+  egress {
+    description     = "HTTPS to S3 via gateway endpoint"
+    from_port       = 443
+    to_port         = 443
+    protocol        = "tcp"
+    prefix_list_ids = [data.aws_ec2_managed_prefix_list.s3.id]
+  }
+}

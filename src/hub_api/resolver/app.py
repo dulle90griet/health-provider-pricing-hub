@@ -45,6 +45,7 @@ from hub_api.routes import (
     patch_tender_line_item,
     get_rich_tender_line_items,
     get_rich_tender_line_items_totals,
+    get_tender_pdf,
 )
 
 
@@ -98,3 +99,4 @@ app.route("/tender/line-items/rich/<tender_id>", "GET")(get_rich_tender_line_ite
 app.route("/tender/line-items/<tender_id>/totals", "GET")(
     get_rich_tender_line_items_totals
 )
+app.route("/pdf/tender/<tender_id>", "GET")(get_tender_pdf)

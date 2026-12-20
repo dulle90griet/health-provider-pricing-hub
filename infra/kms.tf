@@ -261,3 +261,17 @@ data "aws_iam_policy_document" "kms_key_for_rds_master_user_secret" {
     resources = ["*"]
   }
 }
+
+#######################################
+## PDF GENERATION
+#######################################
+resource "aws_kms_key" "pdf" {
+  description             = "${var.CLIENT} ${var.PROJECT} (${var.ENVIRONMENT}) generated PDFs"
+  enable_key_rotation     = true
+  deletion_window_in_days = 14
+}
+
+resource "aws_kms_alias" "pdf" {
+  name          = "alias/${var.PREFIX}-pdf-outputs"
+  target_key_id = aws_kms_key.pdf.key_id
+}

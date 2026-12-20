@@ -65,6 +65,7 @@ resource "aws_apigatewayv2_route" "http_api_routes" {
     "POST /tender/line-items",
     "PATCH /tender/line-items/{tender_id}/{service_id}",
     "GET /tender/line-items/{tender_id}/totals",
+    "GET /pdf/tender/{tender_id}",
   ])
 
   api_id    = aws_apigatewayv2_api.http_api.id
