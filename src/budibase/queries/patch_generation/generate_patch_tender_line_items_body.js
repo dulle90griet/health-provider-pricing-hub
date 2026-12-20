@@ -5,11 +5,19 @@ const columnNames = [
   "total_number_pa",
   "unit_price_override_gbp"
 ];
+const nullableColumns = [
+  "unit_price_override_gbp"
+];
 const updatedRows = [];
 
 for (let columnName of columnNames) {
-  if (formValues[columnName] != clickedRow[columnName]) {
-    updatedRows.push(`"${columnName}": "${formValues[columnName]}"`);
+  let value = formValues[columnName];
+  if (value != clickedRow[columnName]) {
+    if (nullableColumns.includes(columnName) && (value == null || value == "")) {
+      updatedRows.push(`"${columnName}": "-"`);
+    } else {
+      updatedRows.push(`"${columnName}": "${formValues[columnName]}"`);
+    }
   }
 }
 
