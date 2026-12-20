@@ -607,3 +607,56 @@ resource "aws_s3_bucket_policy" "pdf" {
   policy     = data.aws_iam_policy_document.secure_bucket.json
   depends_on = [aws_s3_bucket_public_access_block.pdf]
 }
+
+resource "aws_iam_role" "pdf_renderer" {
+  name               = "${var.PREFIX}-${var.ENVIRONMENT}-pdf-renderer"
+  assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
+}
+
+# CloudWatch Logs + ENI management for VPC-attached Lambdas
+resource "aws_iam_role_policy_attachment" "pdf_renderer_vpc_logs" {
+  role       = aws_iam_role.pdf_renderer.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
+}
+
+data "aws_iam_policy_document" "pdf_renderer" {
+  statement {
+    sid = "ReadWritePdfPrefix"
+    actions = [
+      "s3:PutObject",
+      "s3:GetObject",
+    ]
+    resources = ["${aws_s3_bucket.pdf.arn}/${var.PDF_KEY_PREFIX}*"]
+  }
+  statement {
+    sid = "UseKmsKey"
+    actions = [
+      "kms:GenerateDataKey",
+      "kms:Decrypt",
+    ]
+    resources = [aws_kms_key.pdf.arn]
+  }
+}
+
+resource "aws_iam_role_policy" "pdf_renderer" {
+  name   = "${var.PREFIX}-${var.ENVIRONMENT}-pdf-bucket-access"
+  role   = aws_iam_role.pdf_renderer.id
+  policy = data.aws_iam_policy_document.pdf_renderer.json
+}
+
+data "aws_iam_policy_document" "lambda_pdf_renderer_invocation_policy_doc" {
+  statement {
+    actions   = ["lambda:InvokeFunction"]
+    resources = [aws_lambda_function.pdf_renderer_lambda.arn]
+  }
+}
+
+resource "aws_iam_policy" "lambda_pdf_renderer_invocation_policy" {
+  name   = "${var.PREFIX}-${var.ENVIRONMENT}-lambda-invoke-pdf-renderer"
+  policy = data.aws_iam_policy_document.lambda_pdf_renderer_invocation_policy_doc.json
+}
+
+resource "aws_iam_role_policy_attachment" "http_api_lambda_pdf_renderer_invocation_policy_attachment" {
+  role       = aws_iam_role.http_api_lambda_execution_role.name
+  policy_arn = aws_iam_policy.lambda_pdf_renderer_invocation_policy.arn
+}
