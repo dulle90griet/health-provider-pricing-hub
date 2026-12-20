@@ -9,6 +9,11 @@ output "http_api_url" {
   value       = aws_apigatewayv2_api.http_api.api_endpoint
 }
 
+output "pdf_renderer_repository_url" {
+  description = "URL of PDF renderer ECR repository"
+  value       = aws_ecr_repository.pdf_renderer.repository_url
+}
+
 output "budibase_ecs_cluster_name" {
   description = "The name of the Budibase ECS/Fargate cluster"
   value       = aws_ecs_cluster.budibase_cluster.name
@@ -52,6 +57,16 @@ output "lambda_seed_db_name" {
 output "lambda_http_api_name" {
   description = "The name of the http_api Lambda function"
   value       = aws_lambda_function.http_api_lambda.function_name
+}
+
+output "lambda_pdf_renderer_name" {
+  description = "The name of the pdf_renderer Lambda function"
+  value       = aws_lambda_function.pdf_renderer_lambda.function_name
+}
+
+output "pdf_bucket" {
+  description = "The S3 bucket used to store generated S3 PDFs"
+  value       = aws_s3_bucket.pdf.id
 }
 
 output "rds_connection_info_secret_name" {
