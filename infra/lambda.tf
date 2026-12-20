@@ -223,7 +223,7 @@ resource "aws_lambda_function" "http_api_lambda" {
 
   environment {
     variables = {
-      "RDS_LOGIN_SECRET" = aws_secretsmanager_secret.rds_connection_info.name,
+      "RDS_LOGIN_SECRET"      = aws_secretsmanager_secret.rds_connection_info.name,
       "PDF_RENDERER_FUNCTION" = aws_lambda_function.pdf_renderer_lambda.arn,
     }
   }

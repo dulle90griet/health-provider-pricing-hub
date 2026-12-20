@@ -47,12 +47,13 @@ def get_tender_pdf(
     ANNUAL_SALES_GBP = f"({UNIT_PRICE_TO_USE}) * base.total_number_pa"
     ANNUAL_LABOUR_GBP = "base.labour_cost_gbp * base.total_number_pa"
     ANNUAL_DIRECT_GBP = "base.direct_cost_gbp * base.total_number_pa"
-    ANNUAL_OVERHEAD_GBP = f"({OVERHEAD_RECOVERY_ON_LABOUR_COST_GBP}) * base.total_number_pa"
+    ANNUAL_OVERHEAD_GBP = (
+        f"({OVERHEAD_RECOVERY_ON_LABOUR_COST_GBP}) * base.total_number_pa"
+    )
     ANNUAL_TOTAL_GBP = f"""
         ({ANNUAL_LABOUR_GBP}) + ({ANNUAL_DIRECT_GBP}) + ({ANNUAL_OVERHEAD_GBP})
     """
     ANNUAL_PROFIT_GBP = f"({ANNUAL_SALES_GBP}) - ({ANNUAL_TOTAL_GBP})"
-
 
     BASE_CTE_SQL = """
         WITH
@@ -150,8 +151,12 @@ def get_tender_pdf(
         results = cursor.fetchall()
     items = []
     for result in results:
-        recommended_total = result["total_number_pa"] * result["recommended_unit_price_gbp"]
-        proposed_unit = result["unit_price_override_gbp"] or result["our_current_unit_price_gbp"]
+        recommended_total = (
+            result["total_number_pa"] * result["recommended_unit_price_gbp"]
+        )
+        proposed_unit = (
+            result["unit_price_override_gbp"] or result["our_current_unit_price_gbp"]
+        )
         proposed_total = result["total_number_pa"] * proposed_unit
 
         items.append(
@@ -165,7 +170,6 @@ def get_tender_pdf(
                 "proposed_total": proposed_total,
             }
         )
-
 
     totals = {
         "recommended_grand_total": sum(x["recommended_total"] for x in items),
