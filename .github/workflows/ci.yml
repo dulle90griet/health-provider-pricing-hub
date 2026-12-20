@@ -722,7 +722,7 @@ jobs:
         run: |
           echo "Validating Budibase availability ..."
           
-          timeout 300s bash -s "${{ steps.terraform-apply.outputs.lb_url }}" << 'EOF'
+          timeout 360s bash -s "${{ steps.terraform-apply.outputs.lb_url }}" << 'EOF'
             LB_URL="$1"
 
             start_time="$SECONDS"
