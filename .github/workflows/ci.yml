@@ -457,7 +457,8 @@ jobs:
           LAMBDA_SEED_DB_VERSION           = "$LAMBDA_SEED_DB_VERSION"
           LAMBDA_HTTP_API_VERSION          = "$LAMBDA_HTTP_API_VERSION"
 
-          BUDIBASE_IMAGE_VERSION = "${{ vars.BUDIBASE_IMAGE_VERSION }}"
+          BUDIBASE_IMAGE_VERSION     = "${{ vars.BUDIBASE_IMAGE_VERSION }}"
+          PDF_RENDERER_IMAGE_VERSION = "${{ vars.PDF_RENDERER_IMAGE_VERSION }}"
           EOF
           echo "envs/stage/terraform.tfvars generated."
           
