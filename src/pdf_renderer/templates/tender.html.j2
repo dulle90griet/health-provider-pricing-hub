@@ -2,32 +2,45 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Tender: {{ details.title }}</title>
+  <title>Tender: {{ details.tender_title }}</title>
   <style>
     /* Font must be bundled in ./fonts by the Dockerfile. */
+    *, *::before, *::after { box-sizing: border-box; }
     @page {
-      size: A4;
+      size: A4 landscape;
       margin: 22mm 15mm 22mm 15mm;
-      @top-left  { content: "Tender: {{ details.title }}"; font-size: 8pt; color: #666; }
+      font-family: "Fira Sans", sans-serif;
+      @top-left  { content: "Tender: {{ details.tender_title }}"; font-size: 8pt; color: #666; }
       @bottom-left  { content: "Generated {{ generated_at.strftime('%d %b %Y %H:%M') }} UTC"; font-size: 8pt; color: #666; }
       @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #666; }
     }
-    body { font-family: "DejaVu Sans", sans-serif; font-size: 9.5pt; color: #111; }
-    h1 { font-size: 18pt; margin: 0 0 4mm; }
+    body { font-family: "Fira Sans", sans-serif; font-size: 9pt; color: #111; }
+    h1 { font-size: 16pt; margin: 0 0 4mm; }
     .meta { margin-bottom: 8mm; }
     .meta dt { float: left; clear: left; width: 32mm; color: #555; }
     .meta dd { margin: 0 0 1.5mm 32mm; }
-    table { width: 100%; border-collapse: collapse; }
+    table {
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+    }
     thead { display: table-header-group; }          /* repeat header row on every page */
     tr { break-inside: avoid; }                      /* don't split a row across pages */
-    th, td { padding: 2mm; border-bottom: 0.3pt solid #bbb; vertical-align: top; }
-    th { text-align: left; background: #f0f0f0; }
-    .num { text-align: right; white-space: nowrap; }
+    th, td {
+        padding: 2mm;
+        overflow-wrap: break-word;
+        word-break: break-word;
+        border-bottom: 0.3pt solid #bbb;
+        vertical-align: top;
+    }
+    th { text-align: left; white-space: normal; background: #f0f0f0; }
+    td.num { white-space: nowrap; text-align: right; }
+    th.num { text-align: right; }
     tfoot td { font-weight: bold; border-top: 1pt solid #000; border-bottom: none; }
   </style>
 </head>
 <body>
-  <h1>{{ details.title }}</h1>
+  <h1>{{ details.tender_title }}</h1>
   <dl class="meta">
     <dt>Tender ID</dt><dd>{{ details.id }}</dd>
     <dt>Client</dt><dd>{{ details.client }}</dd>
@@ -35,6 +48,15 @@
   </dl>
 
   <table>
+    <colgroup>
+        <col style="width: 18%">   <!-- Category -->
+        <col style="width: 20%">   <!-- Service -->
+        <col style="width: 10%">   <!-- Number p.a. -->
+        <col style="width: 10%">    <!-- Recommended Price -->
+        <col style="width: 15%">   <!-- Recommended Total -->
+        <col style="width: 10%">   <!-- Proposed Price -->
+        <col style="width: 15%">   <!-- Proposed Total -->
+    </colgroup>
     <thead>
       <tr>
         <th>Category</th><th>Service</th>
@@ -42,27 +64,27 @@
         <th class="num">Recommended Unit Price (£)</th>
         <th class="num">Total at Recommended Price (£)</th>
         <th class="num">Proposed Unit Price (£)</th>
-        <th class="num">Total at Proposed Price (£)l</th>
+        <th class="num">Total at Proposed Price (£)</th>
       </tr>
     </thead>
     <tbody>
       {% for item in items %}
       <tr>
-        <td>{{ item.service_category }}</td>
+        <td>{{ item.category }}</td>
         <td>{{ item.service }}</td>
         <td class="num">{{ item.total_number_pa }}</td>
-        <td>{{ item.recommended_unit_price_gbp | money }}</td>
-        <td class="num">{{ item.recommended_total_gbp | money }}</td>
-        <td class="num">{{ item.proposed_unit_price_gbp | money }}</td>
-        <td class="num">{{ item.proposed_total_gbp | money}}</td>
+        <td class="num">{{ item.recommended_unit_price | money }}</td>
+        <td class="num">{{ item.recommended_total | money }}</td>
+        <td class="num">{{ item.proposed_unit_price | money }}</td>
+        <td class="num">{{ item.proposed_total | money}}</td>
       </tr>
       {% endfor %}
     </tbody>
     <tfoot>
       <tr>
-        <td colspan="3">Total</td><td>Rec.</td>
-        <td class="num">{{ totals.recommended_grand_total | money }}</td>
-        <td>Prop.</td><td class="num">{{ totals.proposed_grand_total | money }}</td>
+        <td colspan="3">Total (£)</td>
+        <td colspan="2" class="num"><i>Recommended</i> {{ totals.recommended_grand_total | money }}</td>
+        <td colspan="2" class="num"><i>Proposed</i> {{ totals.proposed_grand_total | money }}</td>
     </tr>
     </tfoot>
   </table>

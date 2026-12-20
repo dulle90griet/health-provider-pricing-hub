@@ -10,17 +10,17 @@ from hub_api.logger import logger
 from hub_api.db import DatabaseCursor
 from hub_api.resolver.serializer import CustomJSONEncoder
 from hub_api.models.params import SortClauses
-from hub_api.routes import get_tender_single, get_rich_tender_line_items_totals
+from hub_api.routes import get_tender_single
 
 
 lambda_client = boto3.client("lambda")
-RENDERER = os.environ["PDF_RENDERER_FUNCTION"]
+RENDERER = os.environ.get("PDF_RENDERER_FUNCTION", None)
 
 
-# @app.get("/pdf/tender")
+# @app.get("/pdf/tender/<tender_id>")
 def get_tender_pdf(
     tender_id: int,
-) -> str:
+) -> dict:
     """GET method triggers generation of tender PDF and returns URL."""
 
     details = get_tender_single(tender_id)[0]
@@ -160,15 +160,17 @@ def get_tender_pdf(
                 "service": result["service"],
                 "total_number_pa": result["total_number_pa"],
                 "recommended_unit_price": result["recommended_unit_price_gbp"],
-                "recommended total": recommended_total,
+                "recommended_total": recommended_total,
                 "proposed_unit_price": proposed_unit,
                 "proposed_total": proposed_total,
             }
         )
 
-    totals = get_rich_tender_line_items_totals(tender_id)[0]
-    totals.pop("tender_id")
-    totals.pop("tender_title")
+
+    totals = {
+        "recommended_grand_total": sum(x["recommended_total"] for x in items),
+        "proposed_grand_total": sum(x["proposed_total"] for x in items),
+    }
 
     data = {
         "details": details,
@@ -176,12 +178,15 @@ def get_tender_pdf(
         "totals": totals,
     }
 
+    logger.info("data: %s", data)
+
     response = lambda_client.invoke(
         FunctionName=RENDERER,
         InvocationType="RequestResponse",
         Payload=json.dumps(
             {
-                "data": data
+                "tender_id": tender_id,
+                "data": data,
             },
             cls=CustomJSONEncoder,
         ),
