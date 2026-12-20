@@ -719,10 +719,18 @@ jobs:
 
       - name: Budibase availability validation
         if: ${{ steps.terraform-plan.outputs.runapply == 'true' }}
+        env:
+          INITIAL_DESIRED_COUNT: ${{ steps.check-initial-desired-count.outputs.desired_count }}
         run: |
           echo "Validating Budibase availability ..."
+
+          if [ "${INITIAL_DESIRED_COUNT:-0}" -gt 0 ]; then
+            TIME_LIMIT="600s"
+          else
+            TIME_LIMIT="300s"
+          fi
           
-          timeout 360s bash -s "${{ steps.terraform-apply.outputs.lb_url }}" << 'EOF'
+          timeout "$TIME_LIMIT" bash -s "${{ steps.terraform-apply.outputs.lb_url }}" << 'EOF'
             LB_URL="$1"
 
             start_time="$SECONDS"
