@@ -311,7 +311,7 @@ resource "aws_lambda_function" "pdf_renderer_lambda" {
   }
 
   depends_on = [
-    data.aws_cloudwatch_log_group.pdf_renderer,
+    # data.aws_cloudwatch_log_group.pdf_renderer,
     aws_iam_role_policy_attachment.pdf_renderer_vpc_logs,
     aws_iam_role_policy.pdf_renderer,
   ]

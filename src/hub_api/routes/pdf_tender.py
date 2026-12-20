@@ -13,19 +13,18 @@ from hub_api.models.params import SortClauses
 from hub_api.routes import get_tender_single
 
 
-lambda_client = boto3.client("lambda")
-RENDERER = os.environ.get("PDF_RENDERER_FUNCTION", None)
-
-
 # @app.get("/pdf/tender/<tender_id>")
 def get_tender_pdf(
     tender_id: int,
 ) -> dict:
     """GET method triggers generation of tender PDF and returns URL."""
 
+    lambda_client = boto3.client("lambda")
+    RENDERER = os.environ.get("PDF_RENDERER_FUNCTION", None)
+
     details = get_tender_single(tender_id)[0]
 
-    # HACKY FOR NOW: MANUAL UNPAGINATED RICH TENDER LONE ITEMS
+    # HACKY FOR NOW: MANUAL UNPAGINATED RICH TENDER LINE ITEMS
 
     OVERHEAD_RECOVERY_ON_LABOUR_COST_GBP = """
         base.labour_cost_gbp * base.overhead_recovery_on_labour_percentage / 100
