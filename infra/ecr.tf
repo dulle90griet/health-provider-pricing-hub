@@ -24,7 +24,8 @@ data "aws_ecr_repository" "pdf_renderer" {
 }
 
 resource "aws_ecr_lifecycle_policy" "pdf_renderer" {
-  count      = var.ENVIRONMENT == "shared" ? 1 : 0
+  count = var.ENVIRONMENT == "shared" ? 1 : 0
+
   repository = aws_ecr_repository.pdf_renderer[0].name
   policy = jsonencode({
     rules = [{
