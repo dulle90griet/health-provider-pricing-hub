@@ -24,6 +24,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt --target "${LAMBDA_TASK_ROOT}"
 
 COPY app/ ${LAMBDA_TASK_ROOT}/app/
+COPY templates/ ${LAMBDA_TASK_ROOT}/app/templates/
 
 # Anything that wants to write a cache must write to /tmp.
 ENV XDG_CACHE_HOME=/tmp/.cache \
