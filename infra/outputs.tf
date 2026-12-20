@@ -11,7 +11,7 @@ output "http_api_url" {
 
 output "pdf_renderer_repository_url" {
   description = "URL of PDF renderer ECR repository"
-  value       = aws_ecr_repository.pdf_renderer.repository_url
+  value       = local.pdf_ecr_repository_url
 }
 
 output "budibase_ecs_cluster_name" {
