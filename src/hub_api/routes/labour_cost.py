@@ -48,7 +48,10 @@ def get_labour_cost(
             ,s.service_name AS service
             ,lc.title_engaged_id
             ,jt.title AS title_engaged
+            ,jt.hourly_rate_gbp
             ,lc.required_time_mins
+            ,ROUND(jt.hourly_rate_gbp * lc.required_time_mins / 60, 4)
+                AS labour_cost_gbp
         FROM labour_cost lc
         LEFT OUTER JOIN service s
             ON lc.service_id = s.id
