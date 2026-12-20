@@ -577,3 +577,33 @@ resource "aws_iam_role_policy_attachment" "destroy_instance_scheduler_policy_att
   role       = aws_iam_role.budibase_spin_down_scheduler_role.name
   policy_arn = aws_iam_policy.budibase_spin_down_scheduler_policy.arn
 }
+
+#######################################
+## PDF GENERATION
+#######################################
+data "aws_iam_policy_document" "secure_bucket" {
+  statement {
+    sid     = "DenyInsecureTransport"
+    effect  = "Deny"
+    actions = ["s3:*"]
+    resources = [
+      aws_s3_bucket.pdf.arn,
+      "${aws_s3_bucket.pdf.arn}/*",
+    ]
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values   = ["false"]
+    }
+  }
+}
+
+resource "aws_s3_bucket_policy" "pdf" {
+  bucket     = aws_s3_bucket.pdf.id
+  policy     = data.aws_iam_policy_document.secure_bucket.json
+  depends_on = [aws_s3_bucket_public_access_block.pdf]
+}
