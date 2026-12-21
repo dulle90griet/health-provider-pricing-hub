@@ -634,7 +634,8 @@ data "aws_iam_policy_document" "pdf_renderer" {
       "kms:GenerateDataKey",
       "kms:Decrypt",
     ]
-    resources = [local.pdf_kms_key_arn]
+    # resources = [local.pdf_kms_key_arn]
+    resources = [aws_kms_key.pdf.arn]
   }
 }
 
