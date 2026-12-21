@@ -208,7 +208,7 @@ jobs:
           CODE_BUCKET = "${{ vars.CODE_BUCKET }}"
 
           ALB_DOMAIN_NAME      = "${{ vars.ALB_DOMAIN_NAME }}"
-          ALB_SUBDOMAIN_SUFFIX = "-stage"
+          ALB_SUBDOMAIN_SUFFIX = ""
 
           LAMBDA_CREATE_SERVICE_VERSION    = "${{ steps.promote-lambda-code.outputs.lambda_create_service_version }}"
           LAMBDA_DESTROY_SERVICE_VERSION   = "${{ steps.promote-lambda-code.outputs.lambda_destroy_service_version }}"
