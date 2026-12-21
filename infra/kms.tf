@@ -282,7 +282,7 @@ data "aws_kms_key" "pdf" {
 resource "aws_kms_alias" "pdf" {
   count = var.ENVIRONMENT == "shared" ? 1 : 0
 
-  name          = "alias/${var.PREFIX}-shared-pdf-outputs"
+  name          = "alias/${var.PREFIX}-pdf-outputs"
   target_key_id = aws_kms_key.pdf[0].key_id
 }
 
