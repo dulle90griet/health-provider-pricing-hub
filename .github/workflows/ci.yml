@@ -488,6 +488,51 @@ jobs:
         working-directory: infra
         run: ./switch_env.sh stage
 
+      - name: Import existing stage Route53 record
+        working-directory: infra
+        if: |
+          ${{ github.event.pull_request.merged == false ||
+          needs.pre-checks.outputs.other_merges == 'true' }}
+        run: |
+          set -o pipefail
+          RECORD_ADDRESS="aws_route53_record.budibase_subdomain"
+          STATE_RESOURCES="$(terraform state list)"
+
+          if grep -Fxq "$RECORD_ADDRESS" <<< "$STATE_RESOURCES"; then
+            echo "Stage Route53 record is already tracked in Terraform state."
+            exit 0
+          fi
+
+          HOSTED_ZONE="${{ vars.ALB_DOMAIN_NAME }}."
+          RECORD_NAME="${{ vars.PREFIX }}-stage.${{ vars.ALB_DOMAIN_NAME }}"
+          RECORD_FQDN="${RECORD_NAME}."
+          ZONE_ID="$(aws route53 list-hosted-zones-by-name \
+            --dns-name "$HOSTED_ZONE" \
+            | jq -r --arg zone "$HOSTED_ZONE" \
+              '[.HostedZones[] | select(.Name == $zone and .Config.PrivateZone == false)][0].Id // empty | sub("^/hostedzone/"; "")')"
+
+          if [[ -z "$ZONE_ID" ]]; then
+            echo "Could not find public hosted zone $HOSTED_ZONE."
+            exit 1
+          fi
+
+          RECORD_SETS="$(aws route53 list-resource-record-sets \
+            --hosted-zone-id "$ZONE_ID" \
+            --start-record-name "$RECORD_FQDN" \
+            --start-record-type A \
+            --max-items 1)"
+
+          if jq -e --arg name "$RECORD_FQDN" \
+            'any(.ResourceRecordSets[]?; (.Name | ascii_downcase) == ($name | ascii_downcase) and .Type == "A")' \
+            <<< "$RECORD_SETS" > /dev/null; then
+            echo "Importing existing $RECORD_FQDN A record into stage Terraform state."
+            terraform import \
+              -var-file="envs/stage/terraform.tfvars" \
+              "$RECORD_ADDRESS" "${ZONE_ID}_${RECORD_NAME}_A"
+          else
+            echo "No existing $RECORD_FQDN A record to import."
+          fi
+
       - name: Terraform plan with check for changes
         id: terraform-plan
         working-directory: infra
@@ -519,6 +564,8 @@ jobs:
         working-directory: infra
         if: ${{ steps.terraform-plan.outputs.runapply == 'true' }}
         run: |
+          set -o pipefail
+
           # Allow retries if RDS instance creation fails due to AWS capacity issues
           MAX_RETRIES=3
           RETRY_DELAY=120
@@ -719,10 +766,18 @@ jobs:
 
       - name: Budibase availability validation
         if: ${{ steps.terraform-plan.outputs.runapply == 'true' }}
+        env:
+          INITIAL_DESIRED_COUNT: ${{ steps.check-initial-desired-count.outputs.desired_count }}
         run: |
           echo "Validating Budibase availability ..."
+
+          if [ "${INITIAL_DESIRED_COUNT:-0}" -gt 0 ]; then
+            TIME_LIMIT="600s"
+          else
+            TIME_LIMIT="300s"
+          fi
           
-          timeout 300s bash -s "${{ steps.terraform-apply.outputs.lb_url }}" << 'EOF'
+          timeout "$TIME_LIMIT" bash -s "${{ steps.terraform-apply.outputs.lb_url }}" << 'EOF'
             LB_URL="$1"
 
             start_time="$SECONDS"

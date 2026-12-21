@@ -289,7 +289,7 @@ resource "aws_lambda_function" "pdf_renderer_lambda" {
   function_name = "${var.PREFIX}-${var.ENVIRONMENT}-render-pdf-lambda"
   role          = aws_iam_role.pdf_renderer.arn
   package_type  = "Image"
-  image_uri     = "${aws_ecr_repository.pdf_renderer.repository_url}:${var.PDF_RENDERER_IMAGE_VERSION}"
+  image_uri     = "${local.pdf_ecr_repository_url}:${var.PDF_RENDERER_IMAGE_VERSION}"
   architectures = ["arm64"]
   memory_size   = 2048
   timeout       = 25 # keep under the API Gateway HTTP API 30s limit
@@ -303,7 +303,7 @@ resource "aws_lambda_function" "pdf_renderer_lambda" {
     variables = {
       BUCKET_NAME             = aws_s3_bucket.pdf.id
       KEY_PREFIX              = var.PDF_KEY_PREFIX
-      KMS_KEY_ID              = aws_kms_key.pdf.arn
+      KMS_KEY_ID              = local.pdf_kms_key_arn
       URL_TTL_SECONDS         = "300"
       POWERTOOLS_SERVICE_NAME = "pdf-renderer"
       POWERTOOLS_LOG_LEVEL    = "INFO"

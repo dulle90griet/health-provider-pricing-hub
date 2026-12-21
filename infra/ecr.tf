@@ -2,7 +2,9 @@
 ## PDF GENERATION
 #######################################
 resource "aws_ecr_repository" "pdf_renderer" {
-  name                 = "${var.PREFIX}-${var.ENVIRONMENT}-pdf-renderer"
+  count = var.ENVIRONMENT == "shared" ? 1 : 0
+
+  name                 = "${var.PREFIX}-pdf-renderer"
   image_tag_mutability = "IMMUTABLE_WITH_EXCLUSION"
 
   image_tag_mutability_exclusion_filter {
@@ -15,8 +17,16 @@ resource "aws_ecr_repository" "pdf_renderer" {
   }
 }
 
+data "aws_ecr_repository" "pdf_renderer" {
+  count = var.ENVIRONMENT == "shared" ? 0 : 1
+
+  name = "${var.PREFIX}-pdf-renderer"
+}
+
 resource "aws_ecr_lifecycle_policy" "pdf_renderer" {
-  repository = aws_ecr_repository.pdf_renderer.name
+  count = var.ENVIRONMENT == "shared" ? 1 : 0
+
+  repository = aws_ecr_repository.pdf_renderer[0].name
   policy = jsonencode({
     rules = [{
       rulePriority = 1
@@ -29,4 +39,8 @@ resource "aws_ecr_lifecycle_policy" "pdf_renderer" {
       action = { type = "expire" }
     }]
   })
+}
+
+locals {
+  pdf_ecr_repository_url = var.ENVIRONMENT == "shared" ? aws_ecr_repository.pdf_renderer[0].repository_url : data.aws_ecr_repository.pdf_renderer[0].repository_url
 }
