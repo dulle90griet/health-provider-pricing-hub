@@ -273,12 +273,6 @@ resource "aws_kms_key" "pdf" {
   deletion_window_in_days = 14
 }
 
-# data "aws_kms_key" "pdf" {
-#   count = var.ENVIRONMENT == "shared" ? 0 : 1
-
-#   key_id = "alias/${var.PREFIX}-pdf-outputs"
-# }
-
 resource "aws_kms_alias" "pdf" {
   # count = var.ENVIRONMENT == "shared" ? 1 : 0
 
@@ -286,7 +280,3 @@ resource "aws_kms_alias" "pdf" {
   # target_key_id = aws_kms_key.pdf[0].key_id
   target_key_id = aws_kms_key.pdf.key_id
 }
-
-# locals {
-#   pdf_kms_key_arn = var.ENVIRONMENT == "shared" ? aws_kms_key.pdf[0].arn : data.aws_kms_key.pdf[0].arn
-# }

@@ -301,9 +301,8 @@ resource "aws_lambda_function" "pdf_renderer_lambda" {
 
   environment {
     variables = {
-      BUCKET_NAME = aws_s3_bucket.pdf.id
-      KEY_PREFIX  = var.PDF_KEY_PREFIX
-      # KMS_KEY_ID              = local.pdf_kms_key_arn
+      BUCKET_NAME             = aws_s3_bucket.pdf.id
+      KEY_PREFIX              = var.PDF_KEY_PREFIX
       KMS_KEY_ID              = aws_kms_key.pdf.arn
       URL_TTL_SECONDS         = "300"
       POWERTOOLS_SERVICE_NAME = "pdf-renderer"
