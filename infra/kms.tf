@@ -266,26 +266,17 @@ data "aws_iam_policy_document" "kms_key_for_rds_master_user_secret" {
 ## PDF GENERATION
 #######################################
 resource "aws_kms_key" "pdf" {
-  count = var.ENVIRONMENT == "shared" ? 1 : 0
+  # count = var.ENVIRONMENT == "shared" ? 1 : 0
 
-  description             = "${var.CLIENT} ${var.PROJECT} generated PDFs"
+  description             = "${var.CLIENT} ${var.PROJECT} (${var.ENVIRONMENT}) generated PDFs"
   enable_key_rotation     = true
   deletion_window_in_days = 14
 }
 
-data "aws_kms_key" "pdf" {
-  count = var.ENVIRONMENT == "shared" ? 0 : 1
-
-  key_id = "alias/${var.PREFIX}-pdf-outputs"
-}
-
 resource "aws_kms_alias" "pdf" {
-  count = var.ENVIRONMENT == "shared" ? 1 : 0
+  # count = var.ENVIRONMENT == "shared" ? 1 : 0
 
-  name          = "alias/${var.PREFIX}-shared-pdf-outputs"
-  target_key_id = aws_kms_key.pdf[0].key_id
-}
-
-locals {
-  pdf_kms_key_arn = var.ENVIRONMENT == "shared" ? aws_kms_key.pdf[0].arn : data.aws_kms_key.pdf[0].arn
+  name = "alias/${var.PREFIX}-${var.ENVIRONMENT}-pdf-outputs"
+  # target_key_id = aws_kms_key.pdf[0].key_id
+  target_key_id = aws_kms_key.pdf.key_id
 }
